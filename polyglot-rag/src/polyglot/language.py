@@ -150,6 +150,17 @@ def detect_language(text: str, default: str = "unknown") -> str:
     if len(stripped) < 2:
         return default
 
+    # Short Hindi phrases can be misclassified as Marathi by Lingua.
+    # Use distinctive Hindi grammatical particles, not script alone.
+    if dominant_script(stripped) == "Devanagari":
+        words = set(re.findall(r"[\u0900-\u097F]+", stripped))
+        hindi = words & {"के", "की", "का", "को", "है", "हैं", "नहीं", "क्या", "में"}
+        marathi = words & {"आहे", "आहेत", "आणि", "मध्ये", "नाही", "काय", "च्या", "चा", "ची"}
+        if hindi and not marathi:
+            return "hi"
+        if marathi and not hindi:
+            return "mr"
+
     detector = _get_detector()
     if detector is not None:
         try:
