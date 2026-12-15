@@ -67,9 +67,15 @@ def test_sentence_splitting_across_scripts():
     assert len(parts) == 4
 
 
-def test_language_detection_by_script_fallback():
+def test_language_detection_by_script_fallback(monkeypatch):
+    monkeypatch.setattr('polyglot.language._get_detector', lambda: None)
     assert detect_language("मूल्यांकन के मापदंड") == "hi"
     assert detect_language("分词问题非常重要") == "zh"
+
+
+def test_hindi_marathi_disambiguation():
+    assert detect_language("मूल्यांकन के मापदंड") == "hi"
+    assert detect_language("हे काय आहे?") == "mr"
 
 
 # -- chunking ---------------------------------------------------------------
