@@ -52,8 +52,9 @@ class Embedder:
         except Exception as exc:
             log.warning(
                 "Falling back to hashing embeddings (%s). "
-                "Install sentence-transformers for real retrieval quality.", exc
+                "Check the active Python environment, model download and cache; re-ingest after recovery.", exc
             )
+            self._model = None
             self.backend = "hashing"
             self._dim = _FALLBACK_DIM
         return self
