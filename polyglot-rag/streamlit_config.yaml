@@ -19,4 +19,4 @@ generation:
   answer_language: auto
 
 storage:
-  index_dir: ./polyglot-rag/storage
+  index_dir: ./polyglot-rag/storage-streamlit
