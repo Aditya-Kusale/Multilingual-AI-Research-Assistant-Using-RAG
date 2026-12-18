@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import sys
+from uuid import uuid4
 from pathlib import Path
 
 import streamlit as st
@@ -14,11 +16,13 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from polyglot.config import Config  # noqa: E402
 from polyglot.generation.prompts import LANGUAGE_NAMES  # noqa: E402
+from polyglot.generation.llm import EchoClient  # noqa: E402
+from research_view import library, passage, search  # noqa: E402
 from polyglot.pipeline import ResearchAssistant  # noqa: E402
 
 st.set_page_config(
     page_title="Polyglot · Multilingual Research Assistant",
-    page_icon="🌐",
+    page_icon=":material/language:",
     layout="wide",
 )
 
@@ -48,12 +52,16 @@ if "POLYGLOT__GENERATION__PROVIDER" not in os.environ:
 @st.cache_resource(show_spinner=False)
 def get_assistant(config_path: str) -> ResearchAssistant:
     cfg = Config.load(config_path)
+    if cfg.generation.provider == "openai" and not os.getenv("POLYGLOT__GENERATION__MODEL"):
+        cfg.generation.model = "gpt-4o-mini"
     if not cfg.storage.index_dir.is_absolute():
         cfg.storage.index_dir = (REPOSITORY_ROOT / cfg.storage.index_dir).resolve()
 
     index_file = cfg.storage.index_dir / "chunks.jsonl"
     if index_file.exists():
-        return ResearchAssistant.load(cfg)
+        assistant = ResearchAssistant.load(cfg)
+        assistant.embedder.load()
+        return assistant
 
     # Build a small, multilingual sample index on first launch. This makes a
     # fresh Streamlit deployment usable without a separate CLI/bootstrap step.
@@ -62,121 +70,55 @@ def get_assistant(config_path: str) -> ResearchAssistant:
     return assistant
 
 
-st.title("🌐 Polyglot")
-st.caption(
-    "Ask research questions across English, Hindi, French, and Chinese. "
-    "Retrieve original-language evidence and inspect every citation."
+def handle_request():
+    """Only read passages that are already indexed. Never open a client-supplied path."""
+    request = st.session_state.workspace.request
+    try:
+        if "document" in request:
+            passages = [
+                passage(chunk) for chunk in assistant.vector_store.chunks
+                if chunk.doc_id == request["document"]
+            ]
+            response = {"passages": passages}
+        else:
+            response = {"result": search(assistant, request)}
+    except Exception:
+        logging.exception("Research request failed")
+        response = {"error": "Could not complete this request. Try again or check the app logs."}
+    st.session_state.response = {**response, "id": uuid4().hex}
+
+
+assets = PROJECT_ROOT / "app"
+workspace = st.components.v2.component(
+    "polyglot_workspace",
+    html='<div id="workspace"></div><template>' + (assets / "globe.svg").read_text() + '</template>',
+    css=(assets / "workspace.css").read_text(),
+    js=(assets / "workspace.js").read_text(),
 )
 
-with st.sidebar:
-    st.header("Research settings")
-    top_k = st.slider("Sources in context", 3, 12, 6)
-    language_codes = ["auto"] + sorted(LANGUAGE_NAMES)
-    answer_language = st.selectbox(
-        "Answer language",
-        language_codes,
-        format_func=lambda code: (
-            "Match the question" if code == "auto"
-            else f"{LANGUAGE_NAMES[code]} ({code})"
-        ),
-    )
-    show_retrieval = st.checkbox("Show retrieval diagnostics", value=False)
-    st.divider()
-    st.caption("Sample corpus · English · Hindi · French · Chinese")
-
-config_path = str(PROJECT_ROOT / "streamlit_config.yaml")
 try:
-    with st.spinner("Preparing the multilingual sample index on first launch…"):
-        assistant = get_assistant(config_path)
-except Exception as exc:
-    st.error("The research workspace could not start.")
-    st.exception(exc)
+    with st.spinner("Preparing the multilingual index…"):
+        assistant = get_assistant(str(PROJECT_ROOT / "streamlit_config.yaml"))
+        extracts = isinstance(assistant.answerer.client, EchoClient)
+except Exception:
+    logging.exception("Workspace initialization failed")
+    st.error("Could not load the research index. Check the index configuration and app logs.")
     st.stop()
 
-st.caption(
-    f"{len(assistant.vector_store)} indexed passages · "
-    f"retrieval: {assistant.embedder.backend}"
+st.html("""<style>
+    [data-testid="stHeader"] { display:none }
+    [data-testid="stMainBlockContainer"] { padding:0; max-width:none }
+    [data-testid="stMainBlockContainer"] > div { gap:0 }
+</style>""")
+workspace(
+    key="workspace",
+    data={
+        "documents": library(assistant.vector_store.chunks),
+        "languages": LANGUAGE_NAMES,
+        "backend": assistant.embedder.backend,
+        "extracts": extracts,
+        "provider": assistant.cfg.generation.provider,
+        "response": st.session_state.get("response"),
+    },
+    on_request_change=handle_request,
 )
-if assistant.embedder.backend == "hashing":
-    st.warning(
-        "Semantic embeddings are unavailable; retrieval is running in fallback "
-        "mode and may be less accurate."
-    )
-
-if assistant.cfg.generation.provider == "echo":
-    st.info(
-        "Demo mode uses extractive, citation-linked answers. To enable generated "
-        "answers, add ANTHROPIC_API_KEY or OPENAI_API_KEY in Streamlit app secrets."
-    )
-
-with st.form("research-question", clear_on_submit=False):
-    question = st.text_area(
-        "Research question",
-        height=100,
-        placeholder="For example: मूल्यांकन के लिए कौन से मापदंड प्रयोग किए गए?",
-    )
-    submitted = st.form_submit_button("Search the research corpus", type="primary")
-
-if submitted:
-    if not question.strip():
-        st.info("Enter a question to search the sample corpus.")
-    else:
-        try:
-            with st.spinner("Searching across languages and assembling citations…"):
-                answer = assistant.ask(
-                    question.strip(),
-                    k=top_k,
-                    answer_language=(
-                        None if answer_language == "auto" else answer_language
-                    ),
-                )
-            if answer.unsupported:
-                st.warning("The indexed sources may not fully support this answer.")
-
-            answer_column, sources_column = st.columns([3, 2], gap="large")
-            with answer_column:
-                st.subheader("Answer")
-                st.markdown(answer.text)
-                st.caption(
-                    f"Question detected as {answer.question_language}; "
-                    f"answer language: {answer.answer_language}."
-                )
-            with sources_column:
-                st.subheader("Sources")
-                if not answer.citations:
-                    st.info("No citations were returned for this question.")
-                for citation in answer.citations:
-                    with st.expander(f"[{citation.marker}] {citation.title}"):
-                        if citation.section:
-                            st.caption(citation.section)
-                        st.caption(f"Source language: {citation.language}")
-                        st.write(citation.snippet + "…")
-                        if citation.source_path:
-                            st.code(citation.source_path, language=None)
-
-            if show_retrieval:
-                st.divider()
-                st.subheader("Retrieval diagnostics")
-                st.dataframe(
-                    [
-                        {
-                            "rank": rank,
-                            "document": item.chunk.title,
-                            "section": item.chunk.section,
-                            "language": item.chunk.language,
-                            "fused score": round(item.score, 4),
-                            "dense rank": item.dense_rank,
-                            "sparse rank": item.sparse_rank,
-                            "rerank score": (
-                                None if item.rerank_score is None
-                                else round(item.rerank_score, 4)
-                            ),
-                        }
-                        for rank, item in enumerate(answer.contexts, start=1)
-                    ],
-                    use_container_width=True,
-                    hide_index=True,
-                )
-        except Exception as exc:
-            st.error("The search request failed. Check the app logs for details.")
-            st.exception(exc)

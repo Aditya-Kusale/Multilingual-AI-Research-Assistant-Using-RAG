@@ -73,6 +73,10 @@ class HybridRetriever:
             for chunk, score, ranks in fused
         ]
 
+        # Hash collisions and zero-score neighbors are not semantic evidence.
+        if self.embedder.backend == "hashing":
+            candidates = [hit for hit in candidates if hit.sparse_rank is not None]
+
         if self.reranker is not None and self.reranker.enabled:
             head = candidates[: self.reranker.candidates]
             tail = candidates[len(head):]

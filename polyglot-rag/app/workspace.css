@@ -1,0 +1,87 @@
+* { box-sizing:border-box }
+[hidden] {display:none!important}
+#workspace { background:#faf9f4; color:#153c34; min-height:100vh; font:16px/1.55 system-ui,sans-serif; overflow-wrap:anywhere }
+.wrap {width:min(1100px,91%); margin:auto}
+header {border-bottom:1px solid #dedfd5}
+header .wrap,header strong,.heading,footer,.controls,.examples,.hero {display:flex; align-items:center; gap:12px}
+header .wrap,.heading,footer,.hero {justify-content:space-between}
+header .wrap {min-height:76px}
+header strong {font:bold 28px Georgia,serif; letter-spacing:-1px}
+button,select,textarea {font:inherit;color:inherit;background:white;border:1px solid #cdd7cd;border-radius:10px;padding:10px 15px}
+button,select,a {cursor:pointer;font-size:14px;font-weight:600}
+button:hover, summary:hover {background:#edf4eb;border-color:#8aaba0}
+button:disabled {opacity:.65;cursor:wait}
+:focus-visible {outline:3px solid #bd5224;outline-offset:3px}
+.library-link, .cite {border:none;background:transparent;padding:8px}
+.hero {padding:26px 0 20px}
+.intro {width:55%}
+.globe {width:42%;height:auto;display:block}
+small {font-size:12px;font-weight:700;letter-spacing:.1em;color:#97421f;text-transform:uppercase}
+h1,h2,p {margin:0}
+h1 {font:normal clamp(44px,5.5vw,77px)/1 Georgia,serif;letter-spacing:-.05em;margin:12px 0 18px}
+em {color:#a34421}
+p,footer,.book span {color:#50635d}
+.intro p {max-width:490px;font-size:17px}
+.card,details {background:#fff;border:1px solid #d9dfd6;border-radius:18px}
+form {padding:21px 26px;box-shadow:0 6px 22px #26372b09}
+label {font-size:14px;font-weight:650}
+textarea {display:block;resize:vertical;width:100%;font-size:19px;margin:9px 0 14px;background:#fafbf8}
+textarea::placeholder {color:#62716c}
+.controls,.examples,footer {flex-wrap:wrap}
+.controls label {display:flex;align-items:center;gap:10px}
+select {padding:9px;background:#f6f8f5}
+.primary {background:#155345;color:#fff;min-height:46px;margin-left:auto;padding-inline:23px}
+.primary:hover {background:#0a3f33}
+.primary span {padding-left:15px}
+.mode,.ranks {font-size:13px;margin-top:14px}
+.examples {margin:18px 0 32px;gap:8px;font-size:14px}
+.examples b {margin-right:8px}
+.examples button {padding:6px 14px;border-radius:28px;background:#eff2ea;border-color:#dae3d7}
+.examples button:hover {background:#dfebde}
+h2 {font:normal 32px/1.2 Georgia,serif;letter-spacing:-.03em}
+.books {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:18px 0 36px}
+.book {padding:20px;display:flex;align-items:flex-start;flex-direction:column;gap:9px;text-align:left}
+.book b {font-size:17px;line-height:1.4}
+.book span:last-child {margin-top:auto;font-weight:400}
+.book .glyph {display:grid;place-items:center;width:48px;height:54px;border-radius:4px 9px 9px 4px;border-left:5px solid #0002;color:white;background:#216455;font:24px Georgia,serif}
+.book .fr {background:#a54b25}
+.book .hi {background:#595482}
+.book .zh {background:#275c80}
+footer {border-top:1px solid #dedfd5;padding:22px 0;font-size:13px}
+a,.cite {color:#125747}
+#result,#library {scroll-margin-top:24px}
+#result {margin:26px 0 38px}
+.query {margin:14px 0;font-size:19px}
+details {margin:12px 0;padding:15px 20px}
+summary {font-weight:650;cursor:pointer}
+details p {margin:10px 0;white-space:pre-wrap;color:#263d36}
+details small {letter-spacing:0;text-transform:none}
+.answer,.warning {white-space:pre-wrap;padding:16px 22px;background:#e9f3ee;border-radius:14px}
+.warning {background:#f9ead9;color:#873b1d}
+@media(max-width:850px){
+  .books {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .controls label {flex-direction:column;align-items:start}
+  .controls {align-items:end}
+}
+@media(max-width:620px){
+  header strong {font-size:22px;gap:6px}
+  header .wrap {min-height:62px}
+  .library-link {padding:4px;font-size:12px}
+  .hero {position:relative;padding:25px 0 18px}
+  .intro {width:100%}
+  h1 {font-size:clamp(29px,7.7vw,43px);margin:10px 0 16px}
+  .globe {width:36%;position:absolute;right:-2%;top:9%}
+  .intro p {font-size:15px}
+  small {font-size:10px}
+  form {padding:16px}
+  textarea {font-size:16px;min-height:96px}
+  .controls label {font-size:13px}
+  .primary {width:100%}
+  .examples b {width:100%}
+  .examples button {padding:8px 10px}
+  .book {padding:15px}
+  .book b {font-size:15px}
+  .books {gap:9px}
+  h2 {font-size:26px}
+}
+@media(max-width:410px){.books{grid-template-columns:1fr}.globe{top:15%}}

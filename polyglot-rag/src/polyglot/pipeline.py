@@ -112,6 +112,7 @@ class ResearchAssistant:
                 f"No index at {directory}. Run: polyglot ingest <path>"
             )
 
+        manifest = {}
         manifest_path = directory / "manifest.json"
         if manifest_path.exists():
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -125,7 +126,13 @@ class ResearchAssistant:
                 )
 
         assistant.vector_store = VectorStore.load(directory)
-        assistant.bm25_store = BM25Store.load(directory, assistant.vector_store.chunks)
+        backend = manifest.get("embedding_backend")
+        if backend and backend != assistant.embedder.load().backend:
+            # A restored encoder can have the same dimensions as the offline
+            # fallback. Never compare vectors from different encoders.
+            assistant._build_indexes(assistant.vector_store.chunks)
+        else:
+            assistant.bm25_store = BM25Store.load(directory, assistant.vector_store.chunks)
         return assistant
 
     # -- query -------------------------------------------------------------

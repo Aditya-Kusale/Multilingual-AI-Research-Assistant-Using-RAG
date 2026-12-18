@@ -67,6 +67,11 @@ def test_sentence_splitting_across_scripts():
     assert len(parts) == 4
 
 
+def test_decimal_results_survive_chunking():
+    text = "Recall was 0.87. We evaluated 20 queries."
+    assert split_sentences(text) == ["Recall was 0.87.", "We evaluated 20 queries."]
+
+
 def test_language_detection_by_script_fallback():
     assert detect_language("मूल्यांकन के मापदंड") == "hi"
     assert detect_language("分词问题非常重要") == "zh"
@@ -232,3 +237,67 @@ def test_index_refuses_mismatched_embedding_model(tmp_path):
     cfg.embedding.model_name = "some/other-model"
     with pytest.raises(RuntimeError, match="built with"):
         ResearchAssistant.load(cfg)
+
+
+def test_hash_fallback_requires_matching_terms(tmp_path, monkeypatch):
+    import sys
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    cfg = Config()
+    cfg.storage.index_dir = tmp_path / "storage"
+    cfg.generation.provider = "echo"
+    cfg.reranker.enabled = False
+    assistant = ResearchAssistant(cfg)
+    assistant.ingest([CORPUS])
+    answer = assistant.ask("zzzxqv987654321")
+    assert answer.unsupported and not answer.citations and not answer.contexts
+    for query, code in [("recall", "en"), ("découpage", "fr"),
+                        ("पुनर्क्रमण", "hi"), ("分词", "zh")]:
+        results = assistant.retrieve(query)
+        assert results and results[0].chunk.language == code
+        assert all(hit.sparse_rank for hit in results)
+
+
+def test_backend_switch_reindexes_in_memory(tmp_path, monkeypatch):
+    import json
+    import sys
+    from unittest.mock import patch
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    cfg = Config()
+    cfg.storage.index_dir = tmp_path
+    ResearchAssistant(cfg).ingest([CORPUS])
+    path = tmp_path / "manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["embedding_backend"] = "sentence-transformers"
+    path.write_text(json.dumps(manifest))
+    with patch.object(ResearchAssistant, "_build_indexes") as rebuild:
+        ResearchAssistant.load(cfg)
+        rebuild.assert_called_once()
+    assert json.loads(path.read_text()) == manifest
+
+
+def test_dashboard_citations_and_parameters(tmp_path, monkeypatch):
+    import sys
+    from unittest.mock import Mock
+    monkeypatch.syspath_prepend(str(CORPUS.parents[1] / "app"))
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    from research_view import search
+
+    cfg = Config()
+    cfg.storage.index_dir = tmp_path
+    cfg.generation.provider = "echo"
+    cfg.reranker.enabled = False
+    assistant = ResearchAssistant(cfg)
+    assistant.ingest([CORPUS])
+    assistant.answerer.client = Mock()
+    assistant.answerer.client.complete.return_value = "Le rappel [C1] [C99]"
+    request = {"question": "recall", "limit": 3, "language": "fr"}
+    result = search(assistant, request)
+    assert result["answerLanguage"] == "fr"
+    assert result["answer"].strip() == "Le rappel [C1]"
+    first = result["contexts"][0]
+    assert first["marker"] == "C1" and "/" not in first["file"]
+    assert not first["text"].startswith("[")
+    for bad in [{"question":" "}, {"limit": 13}, {"language":"invalid"}]:
+        with pytest.raises(ValueError):
+            search(assistant, {**request, **bad})
+    assistant.answerer.client.complete.assert_called_once()

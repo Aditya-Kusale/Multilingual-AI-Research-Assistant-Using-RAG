@@ -103,7 +103,7 @@ def chunk_document(doc: Document, cfg: ChunkingConfig | None = None) -> list[Chu
                     language=detect_language(body[:800], default=doc.language),
                     position=position,
                     source_path=doc.source_path,
-                    metadata={"tokens": approx_tokens(text)},
+                    metadata={"tokens": approx_tokens(text), "body_start": len(text) - len(body)},
                 )
             )
             position += 1

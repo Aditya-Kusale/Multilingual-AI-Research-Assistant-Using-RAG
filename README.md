@@ -1,12 +1,9 @@
 # Polyglot — Multilingual AI Research Assistant
 
-Ask a research question in Hindi and get a cited answer grounded in English,
-French and Chinese papers — written back to you in Hindi.
-
-A complete hybrid-RAG system: structure-aware ingestion, dense + sparse
-retrieval fused with RRF, cross-encoder reranking, citation-grounded
-generation, and an evaluation harness that reports **per-language** metrics
-rather than a single average that hides which languages are broken.
+Search four sample papers in English, French, Hindi and Chinese. Read the original
+passages, inspect how they ranked and download notes with source references.
+The default dashboard shows extracts. A configured model can generate a cited
+answer in the language you select.
 
 ---
 
@@ -22,6 +19,28 @@ For generated answers rather than the default extractive demo mode, add
 `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` to the app's Streamlit secrets.
 
 ---
+
+## Dashboard preview
+
+![Polyglot search workspace and multilingual source library](docs/workspace.png)
+
+Select an example language to fill the question box, then choose **Search papers**.
+Expand a numbered passage to check the text, source filename and retrieval ranks.
+**Download notes** exports UTF-8 text. Select a paper in **Source library** to
+read all its indexed passages without sending a question to a model.
+
+The hosted configuration disables reranking. If multilingual embeddings cannot
+load, offline search requires a lexical match. A query with no matching terms
+returns no passages. When a different encoder backend becomes available, the
+app rebuilds its vectors in memory instead of mixing incompatible vectors.
+Use the index only with trusted local files.
+
+For a local browser regression run, start the app with
+`POLYGLOT__GENERATION__PROVIDER=echo streamlit run polyglot-rag/app/streamlit_app.py`.
+In a second terminal with Node.js and Playwright installed, run
+`node polyglot-rag/tests/browser.cjs`. Set `CHROMIUM_PATH` for an existing browser
+and `POLYGLOT_URL` for a different local server. The globe uses public-domain
+Natural Earth coastline data.
 
 ## Architecture
 
@@ -81,12 +100,12 @@ Other entry points:
 
 ```bash
 polyglot search "bge-reranker-v2-m3" --k 5    # retrieval only, with diagnostics
-polyglot eval ./demo/eval_set.jsonl --k 1     # per-language metrics
+polyglot eval ./polyglot-rag/demo/eval_set.jsonl --k 1     # per-language metrics
 polyglot info                                 # index manifest
 
 uvicorn polyglot.api:app --reload             # HTTP API at :8000/docs
 streamlit run polyglot-rag/app/streamlit_app.py  # web UI from repository root
-pytest                                        # 20 tests, no downloads needed
+python -m pytest polyglot-rag/tests           # Python regression tests
 ```
 
 ### Running with nothing installed
@@ -174,8 +193,7 @@ cross-lingual  n=6    recall=0.333
 
 An overall 0.750 looks acceptable. It is hiding a system that works perfectly
 within a language and fails two times in three across languages — precisely the
-failure a single aggregate number conceals. Install
-`sentence-transformers` and the cross-lingual row recovers.
+failure a single aggregate number conceals. Run the same evaluation with multilingual embeddings installed to measure the difference on your system.
 
 Eval sets are JSONL:
 
@@ -239,7 +257,7 @@ src/polyglot/
   cli.py  api.py         CLI and FastAPI
 app/streamlit_app.py     web UI
 demo/                    4-language corpus + 16-query eval set
-tests/                   20 tests, runnable with no model downloads
+tests/                   pipeline and browser tests
 ```
 
 ---

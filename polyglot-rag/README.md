@@ -1,12 +1,9 @@
 # Polyglot — Multilingual AI Research Assistant
 
-Ask a research question in Hindi and get a cited answer grounded in English,
-French and Chinese papers — written back to you in Hindi.
-
-A complete hybrid-RAG system: structure-aware ingestion, dense + sparse
-retrieval fused with RRF, cross-encoder reranking, citation-grounded
-generation, and an evaluation harness that reports **per-language** metrics
-rather than a single average that hides which languages are broken.
+Search four sample papers in English, French, Hindi and Chinese. Read the original
+passages, inspect how they ranked and download notes with source references.
+The default dashboard shows extracts. A configured model can generate a cited
+answer in the language you select.
 
 ---
 
@@ -69,7 +66,7 @@ polyglot info                                 # index manifest
 
 uvicorn polyglot.api:app --reload             # HTTP API at :8000/docs
 streamlit run app/streamlit_app.py            # web UI
-pytest                                        # 20 tests, no downloads needed
+pytest                                        # Python regression tests
 ```
 
 ### Running with nothing installed
@@ -157,8 +154,7 @@ cross-lingual  n=6    recall=0.333
 
 An overall 0.750 looks acceptable. It is hiding a system that works perfectly
 within a language and fails two times in three across languages — precisely the
-failure a single aggregate number conceals. Install
-`sentence-transformers` and the cross-lingual row recovers.
+failure a single aggregate number conceals. Run the same evaluation with multilingual embeddings installed to measure the difference on your system.
 
 Eval sets are JSONL:
 
@@ -222,7 +218,7 @@ src/polyglot/
   cli.py  api.py         CLI and FastAPI
 app/streamlit_app.py     web UI
 demo/                    4-language corpus + 16-query eval set
-tests/                   20 tests, runnable with no model downloads
+tests/                   pipeline and browser tests
 ```
 
 ---

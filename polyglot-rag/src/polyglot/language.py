@@ -190,7 +190,7 @@ def approx_tokens(text: str) -> int:
 # --------------------------------------------------------------------------
 
 # Latin/Devanagari/CJK/Arabic terminators, kept in one pass.
-_SENT_END = re.compile(r"(?<=[.!?。！？؟।…])\s*|\n{2,}")
+_SENT_END = re.compile(r"(?<=[.!?。！？؟।…])(?!(?<=\d\.)\d)\s*|\n{2,}")
 
 
 def split_sentences(text: str) -> list[str]:
