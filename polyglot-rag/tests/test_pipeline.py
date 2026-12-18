@@ -301,3 +301,50 @@ def test_dashboard_citations_and_parameters(tmp_path, monkeypatch):
         with pytest.raises(ValueError):
             search(assistant, {**request, **bad})
     assistant.answerer.client.complete.assert_called_once()
+
+
+def test_marks_and_model_names_survive_mixed_script_tokenization():
+    assert lexical_tokens("पुनर्क्रमण में वृद्धि") == ["पुनर्क्रमण", "में", "वृद्धि"]
+    assert lexical_tokens("中文BM25检索") == ["中", "文", "中文", "bm25", "检", "索", "检索"]
+    assert lexical_tokens("चाय पानी") == ["चाय", "पानी"]
+    assert lexical_tokens("中文BM25", False) == ["中文", "bm25"]
+    assert lexical_tokens("की") != lexical_tokens("का")
+
+
+def test_offline_search_retains_original_question_and_exact_names(tmp_path, monkeypatch):
+    import sys
+    from polyglot.language import offline_query
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    assert offline_query("OR") == "OR"
+    assert "WHO" in offline_query("What does WHO publish?")
+    cfg = Config()
+    cfg.storage.index_dir = tmp_path
+    cfg.generation.provider = "echo"
+    cfg.reranker.enabled = False
+    assistant = ResearchAssistant(cfg)
+    assistant.ingest([CORPUS])
+    question = "What is reciprocal rank fusion used for here?"
+    answer = assistant.ask(question)
+    assert answer.question == question
+    assert "reciprocal rank fusion" in answer.contexts[0].chunk.text.lower()
+    assert not assistant.retrieve("What is zxq987654?")
+
+
+def test_pre_tokenizer_version_indexes_are_refreshed_in_memory(tmp_path, monkeypatch):
+    import json
+    import sys
+    from unittest.mock import patch
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    cfg = Config()
+    cfg.storage.index_dir = tmp_path
+    ResearchAssistant(cfg).ingest([CORPUS])
+    path = tmp_path / "manifest.json"
+    old = json.loads(path.read_text())
+    old.pop("lexical_version")
+    path.write_text(json.dumps(old))
+    with patch.object(ResearchAssistant, "_build_indexes") as rebuild:
+        ResearchAssistant.load(cfg)
+        rebuild.assert_called_once()
+    assert json.loads(path.read_text()) == old

@@ -63,8 +63,7 @@ def dominant_script(text: str) -> str:
     return max(counts.items(), key=lambda kv: kv[1])[0]
 
 
-# Scripts with no reliable whitespace word boundary.
-_UNSEGMENTED_SCRIPTS = {"Han", "Thai"}
+
 
 
 # --------------------------------------------------------------------------
@@ -221,38 +220,56 @@ def _hard_wrap(text: str, target_tokens: int) -> list[str]:
 # Lexical tokenisation for BM25
 # --------------------------------------------------------------------------
 
-_WORD_RE = re.compile(r"\w+", re.UNICODE)
+LEXICAL_VERSION = 2
+
+# English function words can swamp a rare name or acronym when the relevant
+# passage is in another language. Keep negatives, numbers and short names.
+_QUERY_FILLER = re.compile(
+    r"\b(?:a|an|the|of|and|or|in|on|for|to|with|by|at|from|is|are|was|were|"
+    r"do|does|did|be|been|what|when|why|how|where|who|which|this|that|these|those)\b",
+    re.IGNORECASE,
+)
+
+
+def offline_query(text: str) -> str:
+    """Remove common question scaffolding only for the lexical fallback."""
+    if len(text.split()) < 2:
+        return text
+    return _QUERY_FILLER.sub(lambda m: m[0] if m[0].isupper() else " ", text)
 
 
 def lexical_tokens(text: str, bigrams_for_unsegmented: bool = True) -> list[str]:
-    """Tokenise for BM25 across scripts.
-
-    Word-delimited scripts -> normalised lowercase words.
-    Unsegmented scripts (Han, Kana, Thai) -> character unigrams + bigrams,
-    which is the standard cheap substitute for a real segmenter and recovers
-    most of the recall a whitespace tokenizer throws away.
-    """
-    text = unicodedata.normalize("NFKC", text).lower()
+    """Keep combining marks on their base and split CJK/Thai runs from words."""
     tokens: list[str] = []
+    run: list[str] = []
+    kind = ""
 
-    for match in _WORD_RE.finditer(text):
-        word = match.group(0)
-        if bigrams_for_unsegmented and _needs_char_tokens(word):
-            tokens.extend(_char_ngrams(word))
+    def flush():
+        if bigrams_for_unsegmented and kind in ("cjk", "thai"):
+            tokens.extend(run)
+            tokens.extend(a + b for a, b in zip(run, run[1:]))
+        elif run:
+            tokens.append("".join(run))
+        run.clear()
+
+    for char in unicodedata.normalize("NFKC", text).lower():
+        if unicodedata.category(char).startswith("M"):
+            if run:
+                run[-1] += char
+            continue
+        if not (char.isalnum() or char == "_"):
+            flush()
+            kind = ""
+            continue
+        if is_cjk(char):
+            next_kind = "cjk"
+        elif "\u0e00" <= char <= "\u0e7f":
+            next_kind = "thai"
         else:
-            tokens.append(word)
+            next_kind = "word"
+        if next_kind != kind:
+            flush()
+            kind = next_kind
+        run.append(char)
+    flush()
     return tokens
-
-
-def _needs_char_tokens(word: str) -> bool:
-    if len(word) < 2:
-        return False
-    script = dominant_script(word)
-    return script in _UNSEGMENTED_SCRIPTS
-
-
-def _char_ngrams(word: str) -> list[str]:
-    chars = list(word)
-    grams = list(chars)
-    grams += [chars[i] + chars[i + 1] for i in range(len(chars) - 1)]
-    return grams

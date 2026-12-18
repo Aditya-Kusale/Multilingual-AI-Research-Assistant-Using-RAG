@@ -24,7 +24,7 @@ function create(root, data) {
       <path d="M7 20H33M10 12Q20 17 30 12M10 28Q20 23 30 28"/></g></svg>Polyglot</strong>
       <button class="library-link">Source library ↓</button>
     </div></header>
-    <main class="wrap">
+    <div class="wrap" role="region" aria-label="Research workspace">
       <section class="hero">
         <div class="intro">
           <small>Multilingual research</small>
@@ -49,7 +49,7 @@ function create(root, data) {
       <footer>Polyglot · Sample research collection
         <a href="https://github.com/Aditya-Kusale/Multilingual-AI-Research-Assistant-Using-RAG" target="_blank" rel="noopener noreferrer">View on GitHub</a>
       </footer>
-    </main>`;
+    </div>`;
   const art = root.parentNode.querySelector("template");
   if (art) $(".hero").append(art.content.cloneNode(true));
   const question = $("#question");

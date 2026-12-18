@@ -14,6 +14,8 @@ const fs = require('node:fs/promises');
     const at = selector => ui.locator(selector);
     await at('.book').first().waitFor();
     assert.equal(await at('.book').count(), 4);
+    assert.equal(await at('main, [role=main]').count(), 0);
+    await at('[role=region][aria-label="Research workspace"]').waitFor();
     assert.match(await at('.mode').innerText(), /Source extracts/);
     const fits = async () => assert(await ui.evaluate(el => el.scrollWidth <= el.clientWidth));
     for (const width of [1440,390,320,768]) {

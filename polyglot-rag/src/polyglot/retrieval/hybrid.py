@@ -11,6 +11,7 @@ ranks, so it is scale-free and needs no per-language calibration.
 from __future__ import annotations
 
 from ..config import RetrievalConfig
+from ..language import offline_query
 from ..indexstore.bm25_store import BM25Store
 from ..indexstore.embedder import Embedder
 from ..indexstore.vector_store import VectorStore
@@ -54,9 +55,10 @@ class HybridRetriever:
     def retrieve(self, query: str, k: int | None = None) -> list[ScoredChunk]:
         k = k or self.cfg.final_k
 
-        query_vector = self.embedder.encode_queries([query])[0]
+        terms = offline_query(query) if self.embedder.load().backend == "hashing" else query
+        query_vector = self.embedder.encode_queries([terms])[0]
         dense_hits = self.vector_store.search(query_vector, self.cfg.dense_k)
-        sparse_hits = self.bm25_store.search(query, self.cfg.sparse_k)
+        sparse_hits = self.bm25_store.search(terms, self.cfg.sparse_k)
 
         fused = reciprocal_rank_fusion(
             [[c for c, _ in dense_hits], [c for c, _ in sparse_hits]],

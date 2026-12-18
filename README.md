@@ -178,22 +178,31 @@ Retrieval evaluation @k=1
 
 language        n    recall       mrr      ndcg
 -----------------------------------------------
-en              7     0.714     0.714     0.714
+en              7     1.000     1.000     1.000
 fr              2     1.000     1.000     1.000
 hi              5     0.600     0.600     0.600
 zh              2     1.000     1.000     1.000
 -----------------------------------------------
-OVERALL        16     0.750     0.750     0.750
+OVERALL        16     0.875     0.875     0.875
 
 same-language  n=10   recall=1.000
-cross-lingual  n=6    recall=0.333
+cross-lingual  n=6    recall=0.667
 
   ! Cross-lingual recall lags same-language recall by >15 points.
 ```
 
-An overall 0.750 looks acceptable. It is hiding a system that works perfectly
-within a language and fails two times in three across languages — precisely the
-failure a single aggregate number conceals. Run the same evaluation with multilingual embeddings installed to measure the difference on your system.
+The offline run ranked the expected document first on 14 of 16 questions.
+All ten same-language queries succeeded. Four of six cross-language queries
+succeeded. The two misses, q06 and q07, ask in Hindi for evidence in English.
+This small demo set was used during development. Measure a separate set of
+queries before drawing conclusions about general retrieval quality.
+
+The tokenizer preserves vowel marks in Hindi and separates technical identifiers
+such as BM25 from adjacent Chinese text. The hashing fallback removes common
+English question words from longer queries while preserving uppercase acronyms.
+The original question is retained for answers and notes. When loading an older
+index, the application refreshes affected search data in memory. Re-ingest the
+corpus to persist the updated index.
 
 Eval sets are JSONL:
 

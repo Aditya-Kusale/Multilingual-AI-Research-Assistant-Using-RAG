@@ -18,6 +18,7 @@ import logging
 from pathlib import Path
 
 from .config import Config
+from .language import LEXICAL_VERSION
 from .generation.answerer import Answerer
 from .indexstore.bm25_store import BM25Store
 from .indexstore.embedder import Embedder
@@ -93,6 +94,7 @@ class ResearchAssistant:
                 {
                     "embedding_model": self.cfg.embedding.model_name,
                     "embedding_backend": self.embedder.backend,
+                    "lexical_version": LEXICAL_VERSION,
                     "dim": self.embedder.dim,
                     "chunks": len(self.vector_store),
                     "languages": _language_histogram(self.vector_store.chunks),
@@ -127,10 +129,16 @@ class ResearchAssistant:
 
         assistant.vector_store = VectorStore.load(directory)
         backend = manifest.get("embedding_backend")
-        if backend and backend != assistant.embedder.load().backend:
+        old_tokens = manifest.get("lexical_version") != LEXICAL_VERSION
+        active = assistant.embedder.load().backend
+        if (backend and backend != active) or (old_tokens and active == "hashing"):
             # A restored encoder can have the same dimensions as the offline
             # fallback. Never compare vectors from different encoders.
             assistant._build_indexes(assistant.vector_store.chunks)
+        elif old_tokens:
+            # Real model vectors are independent of the BM25 tokenizer.
+            assistant.bm25_store = BM25Store()
+            assistant.bm25_store.add(assistant.vector_store.chunks)
         else:
             assistant.bm25_store = BM25Store.load(directory, assistant.vector_store.chunks)
         return assistant
