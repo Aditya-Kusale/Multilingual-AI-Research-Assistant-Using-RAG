@@ -222,7 +222,7 @@ def _hard_wrap(text: str, target_tokens: int) -> list[str]:
 
 LEXICAL_VERSION = 2
 
-# English function words can swamp a rare name or acronym when the relevant
+# Function words can swamp a rare name or acronym when the relevant
 # passage is in another language. Keep negatives, numbers and short names.
 _QUERY_FILLER = re.compile(
     r"\b(?:a|an|the|of|and|or|in|on|for|to|with|by|at|from|is|are|was|were|"
@@ -231,10 +231,18 @@ _QUERY_FILLER = re.compile(
 )
 
 
+# Python's word boundaries split Devanagari vowel marks from their base.
+_HINDI_FILLER = re.compile(
+    r"(?<![\w\u0900-\u0963])(?:का|की|के|को|से|में|पर|लिए|और|या|है|हैं|था|थे|थी|"
+    r"कौन|किस|क्या|कैसे|कब|क्यों)(?![\w\u0900-\u0963])"
+)
+
+
 def offline_query(text: str) -> str:
-    """Remove common question scaffolding only for the lexical fallback."""
+    """Remove common question scaffolding for both BM25 and hashing."""
     if len(text.split()) < 2:
         return text
+    text = _HINDI_FILLER.sub(" ", text)
     return _QUERY_FILLER.sub(lambda m: m[0] if m[0].isupper() else " ", text)
 
 

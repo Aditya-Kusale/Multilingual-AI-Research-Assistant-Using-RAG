@@ -348,3 +348,35 @@ def test_pre_tokenizer_version_indexes_are_refreshed_in_memory(tmp_path, monkeyp
         ResearchAssistant.load(cfg)
         rebuild.assert_called_once()
     assert json.loads(path.read_text()) == old
+
+
+@pytest.mark.parametrize("query, distractor", [
+    ("किस शहर में बारिश हुई?", "पहाड़ों में बर्फ"),
+    ("What is the rainfall?", "The unrelated paper"),
+])
+def test_function_words_do_not_override_semantic_match(query, distractor):
+    from unittest.mock import Mock
+    from polyglot.retrieval.hybrid import HybridRetriever
+
+    relevant, other = _chunk("Rain measurements"), _chunk(distractor)
+    sparse = BM25Store()
+    sparse.add([relevant, other])
+    dense = Mock()
+    dense.search.return_value = [(relevant, 0.9), (other, 0.1)]
+    model = Mock(backend="sentence-transformers")
+    model.load.return_value = model
+    model.encode_queries.return_value = [[1.0]]
+    hits = HybridRetriever(model, dense, sparse).retrieve(query)
+
+    model.encode_queries.assert_called_once_with([query])
+    assert hits[0].chunk == relevant
+    assert hits[1].sparse_rank is None
+
+
+def test_hindi_query_filter_preserves_names_marks_and_negation():
+    from polyglot.language import offline_query
+
+    assert lexical_tokens(offline_query("किस देश में कोयला नहीं है?")) == [
+        "देश", "कोयला", "नहीं"
+    ]
+    assert offline_query("में") == "में"

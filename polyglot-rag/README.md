@@ -155,12 +155,21 @@ cross-lingual  n=6    recall=0.667
 The offline run ranked the expected document first on 14 of 16 questions.
 All ten same-language queries succeeded. Four of six cross-language queries
 succeeded. The two misses, q06 and q07, ask in Hindi for evidence in English.
+
+With the dashboard model (`paraphrase-multilingual-MiniLM-L12-v2`, CPU,
+reranking disabled), the expected paper ranked first on **15 of 16** questions,
+including five of six cross-language questions. Before filtering common words
+from BM25 queries, the same model scored 14 of 16. The evaluation metrics
+question (q06) now finds the English Method section. The question about the
+lowest recall (q07) still misses.
+
 This small demo set was used during development. Measure a separate set of
 queries before drawing conclusions about general retrieval quality.
 
 The tokenizer preserves vowel marks in Hindi and separates technical identifiers
-such as BM25 from adjacent Chinese text. The hashing fallback removes common
-English question words from longer queries while preserving uppercase acronyms.
+such as BM25 from adjacent Chinese text. BM25 and the hashing fallback remove
+common Hindi and English function words from longer queries while preserving
+uppercase acronyms. The multilingual encoder receives the full question.
 The original question is retained for answers and notes. When loading an older
 index, the application refreshes affected search data in memory. Re-ingest the
 corpus to persist the updated index.

@@ -79,8 +79,10 @@ function create(root, data) {
     root.querySelectorAll("button, textarea, select").forEach(node => node.disabled = value);
     output.setAttribute("aria-busy",String(value));
   }
-  function request(payload) {
+  let returnFocus = question;
+  function request(payload, opener = question) {
     if (pending) return;
+    returnFocus = opener;
     busy(true);
     status.textContent = payload.document ? "Opening source…" : "Searching the collection…";
     root.trigger("request",payload);
@@ -102,7 +104,7 @@ function create(root, data) {
     title.lang = doc.language;
     book.append(symbol,el("small",language(doc.language)),title,
       el("span",doc.count + (doc.count === 1 ? " passage" : " passages")));
-    book.onclick = () => request({document:doc.id});
+    book.onclick = () => request({document:doc.id}, book);
     $(".books").append(book);
   }
   function show(response) {
@@ -115,13 +117,18 @@ function create(root, data) {
     const items = result ? result.contexts : response.passages;
     const heading = el("div","","heading");
     const close = el("button","Close");
-    close.onclick = () => { output.hidden = true; question.focus(); };
+    const opener = returnFocus;
+    close.onclick = () => { output.hidden = true; opener.focus(); };
     heading.append(el("h2",result ? "Search results" : items[0]?.title || "Source"),close);
     output.append(heading);
     if (result) {
       output.append(el("p",result.question,"query"));
-      if (!items.length) output.append(el("p","No matching passages. Try a term from the source library.","warning"));
-      else if (result.unsupported) output.append(el("p","The sources may not support an answer. Check the passages before drawing conclusions.","warning"));
+      if (!items.length) {
+        const hint = data.backend === "hashing"
+          ? "Offline search cannot translate queries. Try keywords in the source language."
+          : "Try a term from the source library.";
+        output.append(el("p","No matching passages. " + hint,"warning"));
+      } else if (result.unsupported) output.append(el("p","The sources may not support an answer. Check the passages before drawing conclusions.","warning"));
       if (!data.extracts && items.length) {
         const answer = el("div","","answer");
         answer.dir = "auto";

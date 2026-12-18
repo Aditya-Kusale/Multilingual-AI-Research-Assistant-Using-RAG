@@ -42,11 +42,12 @@ const fs = require('node:fs/promises');
       }
       for (const book of await at('.book').all()) {
         const title = await book.locator('b').innerText();
-        await book.click();
+        await book.press('Enter');
         await at('#result details').first().waitFor();
         assert.equal(await at('#result h2').innerText(), title);
         await fits();
-        await at('.heading button').click();
+        await at('.heading button').press('Enter');
+        assert(await book.evaluate(el => el.matches(':focus')), 'Return focus to the opened book');
       }
       await at('#question').fill('  ');
       await at('.primary').click();
@@ -55,7 +56,7 @@ const fs = require('node:fs/promises');
         await at('#question').fill('zzzxqv987654321');
         await at('.primary').click();
         await at('.warning').waitFor();
-        assert.match(await at('.warning').innerText(), /No matching/);
+        assert.match(await at('.warning').innerText(), /No matching passages.*source language/);
         await at('.heading button').click();
       }
       console.log('Passed at',width);

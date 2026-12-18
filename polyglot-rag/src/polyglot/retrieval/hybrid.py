@@ -55,8 +55,11 @@ class HybridRetriever:
     def retrieve(self, query: str, k: int | None = None) -> list[ScoredChunk]:
         k = k or self.cfg.final_k
 
-        terms = offline_query(query) if self.embedder.load().backend == "hashing" else query
-        query_vector = self.embedder.encode_queries([terms])[0]
+        # A shared preposition alone can give an unrelated passage a second
+        # vote in RRF. Only the semantic encoder needs the full sentence.
+        terms = offline_query(query)
+        dense_query = terms if self.embedder.load().backend == "hashing" else query
+        query_vector = self.embedder.encode_queries([dense_query])[0]
         dense_hits = self.vector_store.search(query_vector, self.cfg.dense_k)
         sparse_hits = self.bm25_store.search(terms, self.cfg.sparse_k)
 
