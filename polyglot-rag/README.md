@@ -157,11 +157,16 @@ All ten same-language queries succeeded. Four of six cross-language queries
 succeeded. The two misses, q06 and q07, ask in Hindi for evidence in English.
 
 With the dashboard model (`paraphrase-multilingual-MiniLM-L12-v2`, CPU,
-reranking disabled), the expected paper ranked first on **15 of 16** questions,
-including five of six cross-language questions. Before filtering common words
-from BM25 queries, the same model scored 14 of 16. The evaluation metrics
-question (q06) now finds the English Method section. The question about the
-lowest recall (q07) still misses.
+reranking disabled), the expected paper ranked first on **16 of 16** questions,
+including all six cross-language questions. The previous run scored 15 of 16.
+The Hindi question about the lowest recall (q07) now retrieves the English
+Results section describing Tamil and Telugu.
+
+The dashboard enables `embedding.section_and_body_only` to keep repeated
+titles and abstracts from consuming MiniLM’s short input window. The full
+passage remains available to BM25 and for citations. Changing this setting
+refreshes incompatible vectors in memory. Re-ingest to save the new vectors.
+The CLI default and the hashing fallback still use full passages.
 
 This small demo set was used during development. Measure a separate set of
 queries before drawing conclusions about general retrieval quality.

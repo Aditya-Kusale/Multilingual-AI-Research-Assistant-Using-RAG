@@ -234,7 +234,7 @@ _QUERY_FILLER = re.compile(
 # Python's word boundaries split Devanagari vowel marks from their base.
 _HINDI_FILLER = re.compile(
     r"(?<![\w\u0900-\u0963])(?:का|की|के|को|से|में|पर|लिए|और|या|है|हैं|था|थे|थी|"
-    r"कौन|किस|क्या|कैसे|कब|क्यों)(?![\w\u0900-\u0963])"
+    r"कौन|किस|सबसे|क्या|कैसे|कब|क्यों)(?![\w\u0900-\u0963])"
 )
 
 

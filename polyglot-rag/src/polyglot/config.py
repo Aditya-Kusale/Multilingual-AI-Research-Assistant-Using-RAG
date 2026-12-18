@@ -28,6 +28,7 @@ class EmbeddingConfig:
     # e5-family models need these; bge-m3 does not. Leave empty for bge-m3.
     query_prefix: str = ""
     passage_prefix: str = ""
+    section_and_body_only: bool = False
 
 
 @dataclass

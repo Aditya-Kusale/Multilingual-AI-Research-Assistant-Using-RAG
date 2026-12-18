@@ -67,8 +67,22 @@ class ResearchAssistant:
             "index_dir": str(self.cfg.storage.index_dir),
         }
 
+    def _use_section_body(self) -> bool:
+        return (
+            self.cfg.embedding.section_and_body_only
+            and self.embedder.load().backend == "sentence-transformers"
+        )
+
     def _build_indexes(self, chunks: list[Chunk]) -> None:
-        vectors = self.embedder.encode_passages([c.text for c in chunks])
+        # Keep the original chunks for BM25, citations and generation. Repeated
+        # front matter can crowd out evidence in short-context dense encoders.
+        texts = [c.text for c in chunks]
+        if self._use_section_body():
+            for i, chunk in enumerate(chunks):
+                start = chunk.metadata.get("body_start")
+                if isinstance(start, int) and 0 <= start < len(chunk.text):
+                    texts[i] = (chunk.section + " " + chunk.text[start:]).strip()
+        vectors = self.embedder.encode_passages(texts)
 
         self.vector_store = VectorStore(dim=self.embedder.dim)
         self.vector_store.add(chunks, vectors)
@@ -95,6 +109,7 @@ class ResearchAssistant:
                     "embedding_model": self.cfg.embedding.model_name,
                     "embedding_backend": self.embedder.backend,
                     "lexical_version": LEXICAL_VERSION,
+                    "section_and_body_only": self._use_section_body(),
                     "dim": self.embedder.dim,
                     "chunks": len(self.vector_store),
                     "languages": _language_histogram(self.vector_store.chunks),
@@ -131,7 +146,8 @@ class ResearchAssistant:
         backend = manifest.get("embedding_backend")
         old_tokens = manifest.get("lexical_version") != LEXICAL_VERSION
         active = assistant.embedder.load().backend
-        if (backend and backend != active) or (old_tokens and active == "hashing"):
+        changed_input = manifest.get("section_and_body_only", False) != assistant._use_section_body()
+        if changed_input or (backend and backend != active) or (old_tokens and active == "hashing"):
             # A restored encoder can have the same dimensions as the offline
             # fallback. Never compare vectors from different encoders.
             assistant._build_indexes(assistant.vector_store.chunks)

@@ -380,3 +380,53 @@ def test_hindi_query_filter_preserves_names_marks_and_negation():
         "देश", "कोयला", "नहीं"
     ]
     assert offline_query("में") == "में"
+
+
+def test_short_encoder_keeps_section_and_body_without_altering_evidence():
+    from unittest.mock import Mock
+
+    import numpy as np
+
+    cfg = Config()
+    cfg.embedding.section_and_body_only = True
+    assistant = ResearchAssistant(cfg)
+    encoder = Mock(backend="sentence-transformers", dim=2)
+    encoder.load.return_value = encoder
+    encoder.encode_passages.return_value = np.eye(2, dtype="float32")
+    assistant.embedder = encoder
+    chunk = _chunk("Repeated abstract. Measurements from the trial.")
+    chunk.section = "Results"
+    chunk.metadata["body_start"] = len("Repeated abstract. ")
+    legacy = _chunk("No offsets available")
+    assistant._build_indexes([chunk, legacy])
+    encoder.encode_passages.assert_called_once_with([
+        "Results Measurements from the trial.", legacy.text,
+    ])
+    assert assistant.vector_store.chunks[0].text.startswith("Repeated abstract.")
+    assert assistant.bm25_store.search("abstract", 1)[0][0] == chunk
+
+
+def test_passage_format_change_refreshes_index_in_memory(tmp_path, monkeypatch):
+    import json
+    import sys
+    from unittest.mock import patch
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    cfg = Config()
+    cfg.storage.index_dir = tmp_path
+    ResearchAssistant(cfg).ingest([CORPUS])
+    path = tmp_path / "manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["section_and_body_only"] = True
+    path.write_text(json.dumps(manifest))
+    with patch.object(ResearchAssistant, "_build_indexes") as rebuild:
+        ResearchAssistant.load(cfg)
+        rebuild.assert_called_once()
+    assert json.loads(path.read_text()) == manifest
+
+
+def test_hindi_superlative_keeps_the_direction_of_comparison():
+    from polyglot.language import offline_query
+
+    assert lexical_tokens(offline_query("सबसे कम तापमान")) == ["कम", "तापमान"]
+    assert lexical_tokens(offline_query("सबसे अधिक तापमान")) == ["अधिक", "तापमान"]

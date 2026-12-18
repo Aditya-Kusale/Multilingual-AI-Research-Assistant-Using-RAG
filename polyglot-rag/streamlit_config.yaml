@@ -5,6 +5,8 @@ embedding:
   device: cpu
   batch_size: 8
   normalize: true
+  # Reserve MiniLM’s short input window for the actual passage.
+  section_and_body_only: true
 
 reranker:
   enabled: false
