@@ -46,14 +46,18 @@ class Embedder:
             self._model = SentenceTransformer(
                 self.cfg.model_name, device=self.cfg.device
             )
-            self._dim = int(self._model.get_sentence_embedding_dimension())
+            get_dim = getattr(self._model, "get_embedding_dimension", None)
+            if get_dim is None:
+                get_dim = self._model.get_sentence_embedding_dimension
+            self._dim = int(get_dim())
             self.backend = "sentence-transformers"
             log.info("Loaded embedder %s (dim=%d)", self.cfg.model_name, self._dim)
         except Exception as exc:
             log.warning(
                 "Falling back to hashing embeddings (%s). "
-                "Install sentence-transformers for real retrieval quality.", exc
+                "Check the active Python environment, model download and cache; re-ingest after recovery.", exc
             )
+            self._model = None
             self.backend = "hashing"
             self._dim = _FALLBACK_DIM
         return self

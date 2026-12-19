@@ -124,7 +124,18 @@ class ResearchAssistant:
                     f"'{assistant.cfg.embedding.model_name}'. Re-ingest or fix config."
                 )
 
+        assistant.embedder.load()
+        if manifest_path.exists():
+            indexed_backend = manifest.get("embedding_backend")
+            if indexed_backend and indexed_backend != assistant.embedder.backend:
+                raise RuntimeError(
+                    f"Index uses '{indexed_backend}' embeddings but the active "
+                    f"backend is '{assistant.embedder.backend}'. Re-ingest with "
+                    "the intended embedding backend before searching."
+                )
         assistant.vector_store = VectorStore.load(directory)
+        if assistant.vector_store.dim != assistant.embedder.dim:
+            raise RuntimeError("Index embedding dimensions differ. Re-ingest before searching.")
         assistant.bm25_store = BM25Store.load(directory, assistant.vector_store.chunks)
         return assistant
 
