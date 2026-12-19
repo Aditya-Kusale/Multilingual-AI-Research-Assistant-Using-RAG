@@ -28,6 +28,9 @@ Select an example language to fill the question box, then choose **Search papers
 Expand a numbered passage to check the text, source filename and retrieval ranks.
 **Download notes** exports UTF-8 text. Select a paper in **Source library** to
 read all its indexed passages without sending a question to a model.
+Starting a new request clears the previous results and download. If a search
+fails, the question stays in the editor for retry. When a model returns an empty
+answer, you can still inspect and download the retrieved passages.
 
 The hosted configuration disables reranking. If multilingual embeddings cannot
 load, offline search requires a lexical match. A query with no matching terms
@@ -41,6 +44,10 @@ In a second terminal with Node.js and Playwright installed, run
 `node polyglot-rag/tests/browser.cjs`. Set `CHROMIUM_PATH` for an existing browser
 and `POLYGLOT_URL` for a different local server. The globe uses public-domain
 Natural Earth coastline data.
+
+Run `node polyglot-rag/tests/responses.cjs` to test citations, failed requests
+and empty responses with local fixtures. This test needs Playwright and Chromium
+but does not need a running server or an API key.
 
 ## Architecture
 

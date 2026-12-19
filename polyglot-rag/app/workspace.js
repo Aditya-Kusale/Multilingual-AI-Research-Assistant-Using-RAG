@@ -83,6 +83,9 @@ function create(root, data) {
   function request(payload, opener = question) {
     if (pending) return;
     returnFocus = opener;
+    // A new request invalidates both the old evidence and its download.
+    output.hidden = true;
+    output.replaceChildren();
     busy(true);
     status.textContent = payload.document ? "Opening source…" : "Searching the collection…";
     root.trigger("request",payload);
@@ -109,18 +112,26 @@ function create(root, data) {
   }
   function show(response) {
     busy(false);
-    status.textContent = response.error || "";
-    if (response.error) return;
+    status.textContent = "";
+    if (response.error && returnFocus === question) {
+      status.textContent = response.error;
+      question.focus();
+      return;
+    }
     output.replaceChildren();
     output.hidden = false;
     const result = response.result;
-    const items = result ? result.contexts : response.passages;
+    const items = result ? result.contexts : (response.passages || []);
     const heading = el("div","","heading");
     const close = el("button","Close");
     const opener = returnFocus;
     close.onclick = () => { output.hidden = true; opener.focus(); };
     heading.append(el("h2",result ? "Search results" : items[0]?.title || "Source"),close);
     output.append(heading);
+    if (!result && !items.length) {
+      output.append(el("p",response.error || "No passages are available for this source.","warning"));
+    }
+    const answerText = !data.extracts && result ? result.answer?.trim() : "";
     if (result) {
       output.append(el("p",result.question,"query"));
       if (!items.length) {
@@ -128,11 +139,13 @@ function create(root, data) {
           ? "Offline search cannot translate queries. Try keywords in the source language."
           : "Try a term from the source library.";
         output.append(el("p","No matching passages. " + hint,"warning"));
+      } else if (!data.extracts && !answerText) {
+        output.append(el("p","No answer was generated. Review the retrieved passages below.","warning"));
       } else if (result.unsupported) output.append(el("p","The sources may not support an answer. Check the passages before drawing conclusions.","warning"));
-      if (!data.extracts && items.length) {
+      if (answerText && items.length) {
         const answer = el("div","","answer");
         answer.dir = "auto";
-        for (const part of result.answer.split(/(\[C\d+\])/g)) {
+        for (const part of answerText.split(/(\[C\d+\])/g)) {
           const marker = items.find(item => item.marker && part === "[" + item.marker + "]");
           if (!marker) { answer.append(part); continue; }
           const cite = el("button",part,"cite");
@@ -163,7 +176,7 @@ function create(root, data) {
     if (items.length) {
       const download = el("button","Download notes");
       download.onclick = () => {
-        const notes = [result?.question, !data.extracts && result?.answer,
+        const notes = [result?.question, answerText,
           ...items.map((p,i) => `[C${i+1}] ${p.title} · ${p.section || ""} · ${p.file}\n${p.text}`)];
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([notes.filter(Boolean).join("\n\n")],{type:"text/plain;charset=utf-8"}));
