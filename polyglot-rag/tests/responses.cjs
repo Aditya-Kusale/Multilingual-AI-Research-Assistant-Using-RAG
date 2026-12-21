@@ -31,10 +31,26 @@ async function exercise(browser, width) {
   const respond = payload => page.evaluate(data=>window.respond(data),payload);
   const focused = selector => page.locator(selector).evaluate(el=>el.matches(':focus'));
   await page.fill('#question', result.question);
-  await page.click('.primary');
+  await page.locator('.primary').press('Enter');
+  assert(await focused('#status'), 'Keep focus on the search progress message');
+  assert(await page.isDisabled('#question'));
   await respond({result});
+  assert(await focused('#result'));
+  const downloadNotes = async () => {
+    const download = page.waitForEvent('download');
+    await page.getByText('Download notes').click();
+    return fs.promises.readFile(await (await download).path(), 'utf8');
+  };
+  const supported = await downloadNotes();
+  assert(supported.includes(result.answer) && !supported.includes('may not support'));
   await page.click('.cite');
   assert(await focused('summary'));
+  await respond({result:{...result,unsupported:true,answer:'Unverified claim'}});
+  const warning = await page.innerText('.warning');
+  const notes = await downloadNotes();
+  assert(notes.includes(warning) && notes.indexOf(warning) < notes.indexOf('Unverified claim'),
+    'Keep the evidence warning before an unsupported answer in exported notes');
+  assert(notes.includes('[C1] Study · study.txt') && notes.includes('Original evidence'));
   await page.fill('#question','Different question');
   await page.click('.primary');
   assert(await page.isHidden('#result'));
@@ -49,7 +65,9 @@ async function exercise(browser, width) {
   assert.equal(await page.locator('.answer').count(),0);
   assert.match(await page.innerText('.warning'),/No answer/);
   assert.match(await page.innerText('details'),/Original evidence/);
+  assert((await downloadNotes()).includes(await page.innerText('.warning')));
   await page.locator('.book').press('Enter');
+  assert(await focused('#status'), 'Keep focus on the source progress message');
   await respond({error:'Could not open this source.'});
   assert.match(await page.innerText('.warning'),/Could not open/);
   assert(await focused('#result'));

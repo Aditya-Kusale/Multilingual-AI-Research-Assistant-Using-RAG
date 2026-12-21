@@ -43,7 +43,7 @@ function create(root, data) {
         <p class="mode"></p>
       </form>
       <div class="examples"><b>Try a question</b></div>
-      <p role="status" id="status"></p>
+      <p role="status" id="status" tabindex="-1"></p>
       <section id="result" tabindex="-1" hidden></section>
       <section id="library" tabindex="-1"><h2>Source library</h2><div class="books"></div></section>
       <footer>Polyglot · Sample research collection
@@ -88,6 +88,7 @@ function create(root, data) {
     output.replaceChildren();
     busy(true);
     status.textContent = payload.document ? "Opening source…" : "Searching the collection…";
+    status.focus();
     root.trigger("request",payload);
   }
   $("form").onsubmit = event => {
@@ -128,6 +129,7 @@ function create(root, data) {
     close.onclick = () => { output.hidden = true; opener.focus(); };
     heading.append(el("h2",result ? "Search results" : items[0]?.title || "Source"),close);
     output.append(heading);
+    let warning = "";
     if (!result && !items.length) {
       output.append(el("p",response.error || "No passages are available for this source.","warning"));
     }
@@ -138,10 +140,13 @@ function create(root, data) {
         const hint = data.backend === "hashing"
           ? "Offline search cannot translate queries. Try keywords in the source language."
           : "Try a term from the source library.";
-        output.append(el("p","No matching passages. " + hint,"warning"));
+        warning = "No matching passages. " + hint;
       } else if (!data.extracts && !answerText) {
-        output.append(el("p","No answer was generated. Review the retrieved passages below.","warning"));
-      } else if (result.unsupported) output.append(el("p","The sources may not support an answer. Check the passages before drawing conclusions.","warning"));
+        warning = "No answer was generated. Review the retrieved passages below.";
+      } else if (result.unsupported) {
+        warning = "The sources may not support an answer. Check the passages before drawing conclusions.";
+      }
+      if (warning) output.append(el("p",warning,"warning"));
       if (answerText && items.length) {
         const answer = el("div","","answer");
         answer.dir = "auto";
@@ -176,8 +181,11 @@ function create(root, data) {
     if (items.length) {
       const download = el("button","Download notes");
       download.onclick = () => {
-        const notes = [result?.question, answerText,
-          ...items.map((p,i) => `[C${i+1}] ${p.title} · ${p.section || ""} · ${p.file}\n${p.text}`)];
+        const notes = [result?.question, warning, answerText,
+          ...items.map((p,i) => {
+            const source = [p.title, p.section !== p.title && p.section, p.file].filter(Boolean).join(" · ");
+            return `[C${i+1}] ${source}\n${p.text}`;
+          })];
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([notes.filter(Boolean).join("\n\n")],{type:"text/plain;charset=utf-8"}));
         a.download = "polyglot-notes.txt";

@@ -26,7 +26,10 @@ For generated answers rather than the default extractive demo mode, add
 
 Select an example language to fill the question box, then choose **Search papers**.
 Expand a numbered passage to check the text, source filename and retrieval ranks.
-**Download notes** exports UTF-8 text. Select a paper in **Source library** to
+**Download notes** exports UTF-8 text, including any warning about missing
+or insufficient evidence before the answer. Keyboard focus moves to the progress
+message while a request runs, then to the results or back to the question on error.
+Select a paper in **Source library** to
 read all its indexed passages without sending a question to a model.
 Starting a new request clears the previous results and download. If a search
 fails, the question stays in the editor for retry. When a model returns an empty
