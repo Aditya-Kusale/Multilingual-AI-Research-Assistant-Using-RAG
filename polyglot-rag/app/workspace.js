@@ -127,7 +127,9 @@ function create(root, data) {
     const close = el("button","Close");
     const opener = returnFocus;
     close.onclick = () => { output.hidden = true; opener.focus(); };
-    heading.append(el("h2",result ? "Search results" : items[0]?.title || "Source"),close);
+    const title = el("h2",result ? "Search results" : items[0]?.title || "Source");
+    if (!result && items[0]?.title && items[0].language) title.lang = items[0].language;
+    heading.append(title,close);
     output.append(heading);
     let warning = "";
     if (!result && !items.length) {
@@ -135,7 +137,10 @@ function create(root, data) {
     }
     const answerText = !data.extracts && result ? result.answer?.trim() : "";
     if (result) {
-      output.append(el("p",result.question,"query"));
+      const query = el("p",result.question,"query");
+      if (result.questionLanguage) query.lang = result.questionLanguage;
+      query.dir = "auto";
+      output.append(query);
       if (!items.length) {
         const hint = data.backend === "hashing"
           ? "Offline search cannot translate queries. Try keywords in the source language."
@@ -149,6 +154,7 @@ function create(root, data) {
       if (warning) output.append(el("p",warning,"warning"));
       if (answerText && items.length) {
         const answer = el("div","","answer");
+        if (result.answerLanguage) answer.lang = result.answerLanguage;
         answer.dir = "auto";
         for (const part of answerText.split(/(\[C\d+\])/g)) {
           const marker = items.find(item => item.marker && part === "[" + item.marker + "]");
@@ -171,6 +177,7 @@ function create(root, data) {
       section.open = i === 0;
       const label = item.section && item.section !== item.title ? " · " + item.section : "";
       const summary = el("summary",(result ? "[" + marker + "] " : "") + (result ? item.title + label : item.section || item.title));
+      summary.lang = item.language;
       const body = el("p",item.text);
       body.lang = item.language;
       body.dir = "auto";

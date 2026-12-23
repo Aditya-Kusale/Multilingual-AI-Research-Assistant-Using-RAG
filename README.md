@@ -3,7 +3,9 @@
 Search four sample papers in English, French, Hindi and Chinese. Read the original
 passages, inspect how they ranked and download notes with source references.
 The default dashboard shows extracts. A configured model can generate a cited
-answer in the language you select.
+answer in the language you select. The dashboard marks questions, answers,
+source titles and passages with their languages so screen readers can switch
+pronunciation when the corresponding voices are installed.
 
 ---
 

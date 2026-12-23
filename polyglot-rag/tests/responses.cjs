@@ -78,6 +78,14 @@ async function exercise(browser, width) {
   assert.match(await page.innerText('.warning'),/No passages/);
   await page.click('.heading button');
   assert(await focused('.book'));
+  const chinesePassage = {...passage, title:'研究', language:'zh', text:'原文'};
+  await respond({result:{question:'Quelle méthode ?', questionLanguage:'fr',
+    answer:'विधि [C1]', answerLanguage:'hi', contexts:[chinesePassage]}});
+  assert.equal(await page.getAttribute('.query','lang'), 'fr');
+  assert.equal(await page.getAttribute('.answer','lang'), 'hi');
+  assert.equal(await page.getAttribute('summary','lang'), 'zh');
+  await respond({passages:[chinesePassage]});
+  assert.equal(await page.getAttribute('#result h2','lang'), 'zh');
   assert.deepEqual(errors,[]);
   await page.close();
   console.log('Response recovery passed at',width);
