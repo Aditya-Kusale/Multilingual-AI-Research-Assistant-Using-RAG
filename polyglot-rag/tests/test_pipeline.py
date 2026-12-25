@@ -275,7 +275,8 @@ def test_backend_switch_reindexes_in_memory(tmp_path, monkeypatch):
     assert json.loads(path.read_text()) == manifest
 
 
-def test_dashboard_citations_and_parameters(tmp_path, monkeypatch):
+@pytest.mark.parametrize("marker", ["[C1]", "[C01]", "[C१]", "[C１]"])
+def test_dashboard_citations_and_parameters(tmp_path, monkeypatch, marker):
     import sys
     from unittest.mock import Mock
     monkeypatch.syspath_prepend(str(CORPUS.parents[1] / "app"))
@@ -289,7 +290,7 @@ def test_dashboard_citations_and_parameters(tmp_path, monkeypatch):
     assistant = ResearchAssistant(cfg)
     assistant.ingest([CORPUS])
     assistant.answerer.client = Mock()
-    assistant.answerer.client.complete.return_value = "Le rappel [C1] [C99]"
+    assistant.answerer.client.complete.return_value = f"Le rappel {marker} [C99]"
     request = {"question": "recall", "limit": 3, "language": "fr"}
     result = search(assistant, request)
     assert result["answerLanguage"] == "fr"
@@ -313,6 +314,7 @@ def test_marks_and_model_names_survive_mixed_script_tokenization():
 
 def test_offline_search_retains_original_question_and_exact_names(tmp_path, monkeypatch):
     import sys
+
     from polyglot.language import offline_query
 
     monkeypatch.setitem(sys.modules, "sentence_transformers", None)
@@ -356,6 +358,7 @@ def test_pre_tokenizer_version_indexes_are_refreshed_in_memory(tmp_path, monkeyp
 ])
 def test_function_words_do_not_override_semantic_match(query, distractor):
     from unittest.mock import Mock
+
     from polyglot.retrieval.hybrid import HybridRetriever
 
     relevant, other = _chunk("Rain measurements"), _chunk(distractor)

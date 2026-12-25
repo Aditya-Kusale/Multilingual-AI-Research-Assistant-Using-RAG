@@ -96,11 +96,13 @@ class Answerer:
 
 
 def strip_invalid_citations(text: str, n_contexts: int) -> str:
-    """Remove [C#] markers pointing past the end of the context list."""
-    return _CITE_RE.sub(
-        lambda m: m.group(0) if 1 <= int(m.group(1)) <= n_contexts else "",
-        text,
-    )
+    """Match citation links to the numbered passages and drop invalid references."""
+    def normalize(match: re.Match[str]) -> str:
+        # Use the same decimal conversion as _parse_citations for localized digits.
+        index = int(match.group(1))
+        return f"[C{index}]" if 1 <= index <= n_contexts else ""
+
+    return _CITE_RE.sub(normalize, text)
 
 
 _EMPTY_BY_LANG = {

@@ -84,6 +84,11 @@ async function exercise(browser, width) {
   assert.equal(await page.getAttribute('.query','lang'), 'fr');
   assert.equal(await page.getAttribute('.answer','lang'), 'hi');
   assert.equal(await page.getAttribute('summary','lang'), 'zh');
+  await page.locator('summary').click();
+  await page.locator('.cite').press('Enter');
+  assert(await focused('#source-C1 summary'));
+  const multilingual = await downloadNotes();
+  assert(multilingual.includes('विधि [C1]') && multilingual.includes('[C1] 研究'));
   await respond({passages:[chinesePassage]});
   assert.equal(await page.getAttribute('#result h2','lang'), 'zh');
   assert.deepEqual(errors,[]);

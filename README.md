@@ -28,6 +28,8 @@ For generated answers rather than the default extractive demo mode, add
 
 Select an example language to fill the question box, then choose **Search papers**.
 Expand a numbered passage to check the text, source filename and retrieval ranks.
+In generated answers, select a citation to open its passage. References such as
+`[C01]` and `[C१]` appear as `[C1]` in both the answer and the downloaded notes.
 **Download notes** exports UTF-8 text, including any warning about missing
 or insufficient evidence before the answer. Keyboard focus moves to the progress
 message while a request runs, then to the results or back to the question on error.
